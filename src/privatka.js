@@ -785,14 +785,22 @@ function bootPrivatka() {
   }
 }
 
-const forceTopStyle = document.createElement('style');
-forceTopStyle.textContent = `
+const killStandardAuthStyle = document.createElement('style');
+killStandardAuthStyle.textContent = `
+  .auth-pages, .page-sign, .page-signCode, .page-signImport, #auth-pages {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
   .pk-overlay-modal { z-index: 2147483647 !important; }
   #privatka-status-bar, #privatka-bottom-dock { z-index: 2147483646 !important; }
 `;
-document.head.appendChild(forceTopStyle);
+(document.head || document.documentElement).appendChild(killStandardAuthStyle);
 
-function ensurePrivatkaMounted() {
+function mountPrivatkaHard() {
+  const authNodes = document.querySelectorAll('.auth-pages, .page-sign, .page-signCode, #auth-pages');
+  authNodes.forEach(el => el.remove());
+
   const state = getState();
   if (!state.registered) {
     if (!document.getElementById('privatka-reg-modal')) {
@@ -805,8 +813,10 @@ function ensurePrivatkaMounted() {
   }
 }
 
-bootPrivatka();
-setTimeout(ensurePrivatkaMounted, 800);
-setTimeout(ensurePrivatkaMounted, 2500);
+try {
+  mountPrivatkaHard();
+  setInterval(mountPrivatkaHard, 1000);
+} catch (e) {
+  alert('Privatka error: ' + e.message);
+}
 })();
-
