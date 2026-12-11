@@ -47,10 +47,12 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Init Capacitor & Build Android APK
+      - name: Build Android APK
         run: |
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "Telegram Privatka" "com.kwamiloo.privatka" --web-dir=public
+          mkdir -p apk-builder && cd apk-builder
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "Telegram Privatka" "com.kwamiloo.privatka" --web-dir=../public
           npx cap add android
           npx cap sync android
           cd android && chmod +x gradlew && ./gradlew assembleDebug
@@ -59,7 +61,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Telegram-Privatka-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: apk-builder/android/app/build/outputs/apk/debug/app-debug.apk
 
   deploy:
     environment:
