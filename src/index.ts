@@ -1,5 +1,6 @@
 /* @refresh reload */
 
+import '../privatka.js';
 // must run before any other module — under the preview flag the first swaps
 // every DOM timer for worker-driven ones (hidden tabs throttle/freeze timers)
 // and spoofs visibility, the second swaps requestAnimationFrame for a timer so
