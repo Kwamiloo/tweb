@@ -48,8 +48,9 @@ jobs:
             cp -r public/* android/app/src/main/assets/public/
             cd android && chmod +x gradlew && ./gradlew assembleDebug
           else
-            node -e 'const fs=require("fs"),p=JSON.parse(fs.readFileSync("package.json","utf8"));for(const k of ["dependencies","devDependencies","optionalDependencies","peerDependencies"]){if(p[k])for(const[dep,ver]of Object.entries(p[k]))if(typeof ver==="string"&&ver.startsWith("link:"))delete p[k][dep];}fs.writeFileSync("package.json",JSON.stringify(p,null,2));'
-            npm install @capacitor/cli @capacitor/core @capacitor/android --no-save
+            rm -f package-lock.json
+            node -e 'const fs=require("fs"),p=JSON.parse(fs.readFileSync("package.json","utf8"));delete p.workspaces;for(const k of ["dependencies","devDependencies","optionalDependencies","peerDependencies"]){if(p[k])for(const[dep,ver]of Object.entries(p[k]))if(typeof ver==="string"&&ver.startsWith("link:"))delete p[k][dep];}fs.writeFileSync("package.json",JSON.stringify(p,null,2));'
+            npm install @capacitor/cli @capacitor/core @capacitor/android --no-save --no-package-lock
             npx cap init "Telegram Privatka" "com.kwamiloo.privatka" --web-dir public
             npx cap add android
             npx cap sync android
