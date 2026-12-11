@@ -42,26 +42,30 @@ jobs:
 
       - name: Build Android APK with fresh web bundle
         run: |
-          if [ -d "android" ]; then
-            mkdir -p android/app/src/main/assets/public
-            rm -rf android/app/src/main/assets/public/*
-            cp -r public/* android/app/src/main/assets/public/
-            cd android && chmod +x gradlew && ./gradlew assembleDebug
+          WORK_DIR=$(pwd)
+          if [ -d "$WORK_DIR/android" ]; then
+            mkdir -p "$WORK_DIR/android/app/src/main/assets/public"
+            rm -rf "$WORK_DIR/android/app/src/main/assets/public/*"
+            cp -r "$WORK_DIR/public/"* "$WORK_DIR/android/app/src/main/assets/public/"
+            cd "$WORK_DIR/android" && chmod +x gradlew && ./gradlew assembleDebug
           else
-            rm -f package-lock.json
-            node -e 'const fs=require("fs"),p=JSON.parse(fs.readFileSync("package.json","utf8"));delete p.workspaces;for(const k of ["dependencies","devDependencies","optionalDependencies","peerDependencies"]){if(p[k])for(const[dep,ver]of Object.entries(p[k]))if(typeof ver==="string"&&ver.startsWith("link:"))delete p[k][dep];}fs.writeFileSync("package.json",JSON.stringify(p,null,2));'
+            mkdir -p /tmp/cap-setup && cd /tmp/cap-setup
+            npm init -y >/dev/null 2>&1
             npm install @capacitor/cli @capacitor/core @capacitor/android --no-save --no-package-lock
-            npx cap init "Telegram Privatka" "com.kwamiloo.privatka" --web-dir public
+            npx cap init "Telegram Privatka" "com.kwamiloo.privatka" --web-dir "$WORK_DIR/public"
             npx cap add android
-            npx cap sync android
-            cd android && chmod +x gradlew && ./gradlew assembleDebug
+            cp -r "$WORK_DIR/public/"* /tmp/cap-setup/android/app/src/main/assets/public/
+            cd /tmp/cap-setup/android && chmod +x gradlew && ./gradlew assembleDebug
+            cp /tmp/cap-setup/android/app/build/outputs/apk/debug/app-debug.apk "$WORK_DIR/app-debug.apk"
           fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Telegram-Privatka-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            app-debug.apk
           if-no-files-found: error
 
   deploy:
