@@ -31,11 +31,6 @@ jobs:
           NODE_OPTIONS: "--max-old-space-size=6144"
         run: npx vite build
 
-      - name: Inject Privatka engine
-        run: |
-          cp privatka.js public/privatka.js
-          sed -i 's|</body>|<script src="privatka.js"></script></body>|g' public/index.html
-
       - name: Upload Web artifact
         uses: actions/upload-pages-artifact@v3
         with:
