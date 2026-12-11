@@ -1,4 +1,4 @@
-name: Build and Deploy TWeb
+name: Build APK and Deploy TWeb
 
 on:
   push:
@@ -26,13 +26,40 @@ jobs:
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile
 
-      - name: Build production app
+      - name: Build production web app
+        env:
+          NODE_OPTIONS: "--max-old-space-size=6144"
         run: node build
 
-      - name: Upload artifact
+      - name: Inject Privatka engine
+        run: |
+          cp privatka.js public/privatka.js
+          sed -i 's|</body>|<script src="privatka.js"></script></body>|g' public/index.html
+
+      - name: Upload Web artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./public
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Init Capacitor & Build Android APK
+        run: |
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "Telegram Privatka" "com.kwamiloo.privatka" --web-dir=public
+          npx cap add android
+          npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Telegram-Privatka-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
 
   deploy:
     environment:
