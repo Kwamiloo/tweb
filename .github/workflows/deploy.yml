@@ -29,7 +29,7 @@ jobs:
       - name: Build production web app
         env:
           NODE_OPTIONS: "--max-old-space-size=6144"
-        run: node build
+        run: npx vite build
 
       - name: Inject Privatka engine
         run: |
