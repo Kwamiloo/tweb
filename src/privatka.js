@@ -680,4 +680,114 @@
       modal.innerHTML = `
         <div class="pk-header"><div><div style="font-weight:800;font-size:15px;">💬 OTC Чат трейдеров</div><div style="font-size:11px;color:#34d399;">онлайн: ${175 + Math.floor(Math.random() * 85)}</div></div><button class="pk-close" id="pk-tc-close">✕</button></div>
         <div class="pk-body" id="pk-tc-feed">
-          ${s.traderChat.map(m => `<div class="pk-msg-row ${m.isMe ? 'me' : ''}"><div class="pk-avatar" style="background:${m.isMe ? '#4f46e5' : m.bg};">${m.isMe ? (s.statusEmoji || '😎') : m.avatarText}</div><div class="pk-bubble">${!m.isMe ? `<div style="font-size:11px;font-weight:700;color:${m.isPopular ? '#fbbf24' : '#a78bfa'};margin-bottom:2px;">${m.sender} <span style="color:#6b7280;font-weight:400;">@${m.username}</span>${m.isPopu
+                  ${s.traderChat.map(m => `<div class="pk-msg-row ${m.isMe ? 'me' : ''}"><div class="pk-avatar" style="background:${m.isMe ? '#4f46e5' : m.bg};">${m.isMe ? (s.statusEmoji || '😎') : m.avatarText}</div><div class="pk-bubble">${!m.isMe ? `<div style="font-size:11px;font-weight:700;color:${m.isPopular ? '#fbbf24' : '#a78bfa'};margin-bottom:2px;">${m.sender} <span style="color:#6b7280;font-weight:400;">@${m.username}</span>${m.isPopular ? '<span class="pop-tag">POPULAR</span>' : ''}${m.hasVisualScamBadge ? '<span class="scan-tag">SCAM</span>' : ''}</div>` : ''}<div>${m.text}</div><div style="font-size:10px;opacity:0.6;text-align:right;margin-top:2px;">${m.time}</div></div></div>`).join('')}
+      </div>
+      <div class="pk-chat-input-bar"><input class="pk-input" id="pk-tc-input" placeholder="Написать в общий OTC чат..." /><button class="pk-btn" id="pk-tc-send">➤</button></div>
+    `;
+
+    const feed = document.getElementById('pk-tc-feed');
+    feed.scrollTop = feed.scrollHeight;
+    document.getElementById('pk-tc-close').onclick = () => modal.classList.remove('open');
+
+    const sendTc = () => {
+      const inp = document.getElementById('pk-tc-input');
+      const txt = (inp.value || '').trim();
+      if (!txt) return;
+      const st = getState();
+      st.traderChat.push({ isMe: true, sender: st.name, username: st.username, text: txt, time: nowTime() });
+      if (st.traderChat.length > 60) st.traderChat.shift();
+      saveState(st);
+      renderChat();
+
+      setTimeout(() => {
+        const s2 = getState();
+        const bot = createTraderBot();
+        const cat = getCatalogWithLivePrices();
+        const item = cat[Math.floor(Math.random() * cat.length)];
+        const replies = [
+          `куплю ${item.name} по ${Math.round(item.price * 1.05)} ⭐, в лс`,
+          `сливаю ${item.name} срочно за ${Math.round(item.price * 0.92)} ⭐`,
+          `кто скупает редкие теги? кидайте оффер в лс`,
+          `аккуратнее, ноунеймы сносят за попытку скама без гаранта`
+        ];
+        s2.traderChat.push({
+          isMe: false,
+          sender: bot.displayName,
+          username: bot.username,
+          bg: bot.bg,
+          avatarText: bot.avatarText,
+          isPopular: bot.isPopular,
+          hasVisualScamBadge: bot.hasVisualScamBadge,
+          text: replies[Math.floor(Math.random() * replies.length)],
+          time: nowTime()
+        });
+        saveState(s2);
+        if (document.getElementById('privatka-traders-chat')?.classList.contains('open')) renderChat();
+      }, 900 + Math.random() * 1200);
+    };
+
+    document.getElementById('pk-tc-send').onclick = sendTc;
+    document.getElementById('pk-tc-input').onkeydown = (e) => { if (e.key === 'Enter') sendTc(); };
+  };
+
+  renderChat();
+}
+
+// =========================================================================
+// 4. ВЕРХНИЙ БАР, ДОК-ПАНЕЛЬ И ЗАПУСК ПРИЛОЖЕНИЯ
+// =========================================================================
+function refreshTopBar(state = getState()) {
+  const starsEl = document.getElementById('pk-bar-stars');
+  const userEl = document.getElementById('pk-bar-user');
+  if (starsEl) starsEl.textContent = `${state.stars} ⭐`;
+  if (userEl) userEl.textContent = `${state.statusEmoji || '👑'} ${state.name}`;
+}
+
+function openMainApp(state) {
+  injectStyles();
+  if (!document.getElementById('privatka-status-bar')) {
+    const bar = document.createElement('div');
+    bar.id = 'privatka-status-bar';
+    bar.innerHTML = `<span class="prem-badge">PREMIUM</span><span id="pk-bar-user">${state.statusEmoji || '👑'} ${state.name}</span><span class="stars-count" id="pk-bar-stars">${state.stars} ⭐</span>`;
+    document.body.appendChild(bar);
+  }
+  refreshTopBar(state);
+
+  if (!document.getElementById('privatka-bottom-dock')) {
+    const dock = document.createElement('div');
+    dock.id = 'privatka-bottom-dock';
+    dock.innerHTML = `
+      <button class="pk-dock-btn" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);" id="pk-dock-dms">💬 ЛС <span id="pk-dm-unread-badge"></span></button>
+      <button class="pk-dock-btn" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#000;" id="pk-dock-otc">📈 OTC Чат</button>
+      <button class="pk-dock-btn" style="background:linear-gradient(135deg,#dc2626,#991b1b);" id="pk-dock-broker">🕵️ Решала</button>
+      <button class="pk-dock-btn" style="background:rgba(30,32,42,0.95);border:1px solid rgba(255,255,255,0.12);" id="pk-dock-reset">🔄 Сброс</button>
+    `;
+    document.body.appendChild(dock);
+
+    document.getElementById('pk-dock-dms').onclick = () => openPeerDmsModal();
+    document.getElementById('pk-dock-otc').onclick = () => openTradersChatModal();
+    document.getElementById('pk-dock-broker').onclick = () => openBuyoutDmModal();
+    document.getElementById('pk-dock-reset').onclick = () => {
+      localStorage.removeItem('privatka_state');
+      location.reload();
+    };
+  }
+  updateUnreadBadge();
+}
+
+function bootPrivatka() {
+  const state = getState();
+  if (!state.registered) {
+    openCustomRegistrationScreen();
+  } else {
+    openMainApp(state);
+    setTimeout(spawnIncomingPeerDm, 1500);
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bootPrivatka);
+} else {
+  bootPrivatka();
+}
+})();
