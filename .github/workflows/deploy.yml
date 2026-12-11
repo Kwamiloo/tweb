@@ -18,7 +18,11 @@ jobs:
           node-version: '22'
 
       - name: Install dependencies
-        run: npx --yes pnpm@9 install --no-frozen-lockfile
+        run: |
+          if [ ! -f "pnpm-workspace.yaml" ] || ! grep -q "packages:" "pnpm-workspace.yaml"; then
+            printf "packages:\n  - '.'\n  - './*'\n" > pnpm-workspace.yaml
+          fi
+          npx --yes pnpm@9 install --no-frozen-lockfile
 
       - name: Build TWeb
         env:
