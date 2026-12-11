@@ -785,9 +785,28 @@ function bootPrivatka() {
   }
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', bootPrivatka);
-} else {
-  bootPrivatka();
+const forceTopStyle = document.createElement('style');
+forceTopStyle.textContent = `
+  .pk-overlay-modal { z-index: 2147483647 !important; }
+  #privatka-status-bar, #privatka-bottom-dock { z-index: 2147483646 !important; }
+`;
+document.head.appendChild(forceTopStyle);
+
+function ensurePrivatkaMounted() {
+  const state = getState();
+  if (!state.registered) {
+    if (!document.getElementById('privatka-reg-modal')) {
+      openCustomRegistrationScreen();
+    }
+  } else {
+    if (!document.getElementById('privatka-bottom-dock')) {
+      openMainApp(state);
+    }
+  }
 }
+
+bootPrivatka();
+setTimeout(ensurePrivatkaMounted, 800);
+setTimeout(ensurePrivatkaMounted, 2500);
 })();
+
